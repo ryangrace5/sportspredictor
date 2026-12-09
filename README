@@ -186,6 +186,44 @@ populate these fields using today's stats. The report follows the Performance
 page's date-window and league filters, but not pick/edge tier filters because
 model accuracy applies to all eligible completed games, even PASS games.
 
+### NBA pace holdout replay
+
+Run the offline replay on a Predictions export and an ESPN box-score cache:
+
+```sh
+python nba_pace_replay.py predictions.csv --season-start 2026-10-19 \
+  --test-start 2026-10-19 --holdout-start 2026-11-26 --test-end 2026-12-08 \
+  --cache espn-cache --output matched-games.csv
+```
+
+Each comparison uses the archived BZ forecast and consensus from the same
+verified pregame snapshot. The pace forecast uses regular-season games that
+finished before the snapshot, with at least 10 per team. The replay selects a
+pace weight from 0%, 25%, 50%, 75%, and 100% by development MAE and freezes it for
+the holdout. Ties favor the smaller weight. The cutoff follows the November 24
+merge of the original replay.
+
+The December 8 archive produced 79 matched development games and 57 matched
+holdout games. Development selected 75% pace.
+
+| Forecast | Development MAE | Holdout MAE | Holdout priced picks | Holdout paper ROI |
+| --- | ---: | ---: | ---: | ---: |
+| Current BZ | 16.525 | 13.268 | 23 | +24.8% |
+| Full pace | 16.524 | 13.267 | 24 | +19.6% |
+| Development-selected blend | 16.523 | 13.268 | 24 | +19.6% |
+| Sportsbook consensus | 15.772 | 12.942 | — | — |
+
+The paper rule risks one unit with a four-point minimum consensus edge and uses
+the archived sportsbook total and price only when the recorded side matches
+the model's call and the model still favors that side at the quoted total.
+This measures returns on the priced subset for each model. The archive stores
+one side per game, so some signals cannot be graded. The consensus serves as a
+forecast benchmark and supplies no pick direction.
+
+Full pace moved the holdout forecast by 0.026 points on average and improved
+MAE by under 0.002 points. Consensus still had lower error. These results do
+not support starting a forward paper trial for this pace formula.
+
 ### Sportsbook odds freshness
 
 Sportsbook lines are cached to limit The Odds API usage. Each league normally
